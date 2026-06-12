@@ -1,22 +1,37 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Smart Hostel Management System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: students
+    description: Student management
+  - name: rooms
+    description: Room management
+  - name: fees
+    description: Fee management
+  - name: attendance
+    description: Attendance management
+  - name: visitors
+    description: Visitor management
+  - name: complaints
+    description: Complaint management
+  - name: mess
+    description: Mess management
+  - name: dashboard
+    description: Dashboard and reports
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +39,1075 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ─── STUDENTS ───────────────────────────────────────────────────────────────
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List all students
+      parameters:
+        - in: query
+          name: search
+          schema: { type: string }
+        - in: query
+          name: status
+          schema: { type: string, enum: [active, inactive, graduated] }
+      responses:
+        "200":
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Student" }
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Register a new student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get student by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Student
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+        "404":
+          description: Not found
+    patch:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update student profile
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StudentUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Student" }
+    delete:
+      operationId: deleteStudent
+      tags: [students]
+      summary: Remove a student
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "204":
+          description: Deleted
+
+  # ─── ROOMS ───────────────────────────────────────────────────────────────────
+  /rooms:
+    get:
+      operationId: listRooms
+      tags: [rooms]
+      summary: List all rooms
+      parameters:
+        - in: query
+          name: status
+          schema: { type: string, enum: [available, occupied, maintenance] }
+        - in: query
+          name: type
+          schema: { type: string, enum: [single, double, triple, dormitory] }
+      responses:
+        "200":
+          description: List of rooms
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Room" }
+    post:
+      operationId: createRoom
+      tags: [rooms]
+      summary: Create a new room
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+
+  /rooms/{id}:
+    get:
+      operationId: getRoom
+      tags: [rooms]
+      summary: Get room by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Room
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+    patch:
+      operationId: updateRoom
+      tags: [rooms]
+      summary: Update room details
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoomUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+
+  /rooms/{id}/allocate:
+    post:
+      operationId: allocateRoom
+      tags: [rooms]
+      summary: Allocate a room to a student
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AllocationInput" }
+      responses:
+        "200":
+          description: Allocated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+
+  /rooms/{id}/transfer:
+    post:
+      operationId: transferRoom
+      tags: [rooms]
+      summary: Transfer a student to another room
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TransferInput" }
+      responses:
+        "200":
+          description: Transferred
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Room" }
+
+  # ─── FEES ─────────────────────────────────────────────────────────────────────
+  /fees:
+    get:
+      operationId: listFees
+      tags: [fees]
+      summary: List all fee records
+      parameters:
+        - in: query
+          name: studentId
+          schema: { type: integer }
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, paid, overdue] }
+        - in: query
+          name: month
+          schema: { type: string }
+      responses:
+        "200":
+          description: List of fee records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Fee" }
+    post:
+      operationId: createFee
+      tags: [fees]
+      summary: Generate a fee record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/FeeInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fee" }
+
+  /fees/{id}:
+    get:
+      operationId: getFee
+      tags: [fees]
+      summary: Get fee record by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Fee record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fee" }
+
+  /fees/{id}/pay:
+    post:
+      operationId: payFee
+      tags: [fees]
+      summary: Record a fee payment
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentInput" }
+      responses:
+        "200":
+          description: Payment recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Fee" }
+
+  # ─── ATTENDANCE ──────────────────────────────────────────────────────────────
+  /attendance:
+    get:
+      operationId: listAttendance
+      tags: [attendance]
+      summary: List attendance records
+      parameters:
+        - in: query
+          name: studentId
+          schema: { type: integer }
+        - in: query
+          name: date
+          schema: { type: string, format: date }
+        - in: query
+          name: status
+          schema: { type: string, enum: [present, absent, on_leave] }
+      responses:
+        "200":
+          description: Attendance records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Attendance" }
+    post:
+      operationId: markAttendance
+      tags: [attendance]
+      summary: Mark attendance for a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceInput" }
+      responses:
+        "201":
+          description: Marked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Attendance" }
+
+  /attendance/{id}:
+    patch:
+      operationId: updateAttendance
+      tags: [attendance]
+      summary: Update an attendance record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AttendanceUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Attendance" }
+
+  /leaves:
+    get:
+      operationId: listLeaves
+      tags: [attendance]
+      summary: List leave requests
+      parameters:
+        - in: query
+          name: studentId
+          schema: { type: integer }
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, approved, rejected] }
+      responses:
+        "200":
+          description: Leave requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Leave" }
+    post:
+      operationId: createLeave
+      tags: [attendance]
+      summary: Submit a leave request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeaveInput" }
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Leave" }
+
+  /leaves/{id}/approve:
+    post:
+      operationId: approveLeave
+      tags: [attendance]
+      summary: Approve or reject a leave request
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LeaveApproval" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Leave" }
+
+  # ─── VISITORS ────────────────────────────────────────────────────────────────
+  /visitors:
+    get:
+      operationId: listVisitors
+      tags: [visitors]
+      summary: List all visitor records
+      parameters:
+        - in: query
+          name: studentId
+          schema: { type: integer }
+        - in: query
+          name: status
+          schema: { type: string, enum: [pending, approved, checked_in, checked_out, rejected] }
+        - in: query
+          name: date
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: Visitor records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Visitor" }
+    post:
+      operationId: createVisitor
+      tags: [visitors]
+      summary: Register a visitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VisitorInput" }
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Visitor" }
+
+  /visitors/{id}:
+    get:
+      operationId: getVisitor
+      tags: [visitors]
+      summary: Get visitor by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Visitor
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Visitor" }
+    patch:
+      operationId: updateVisitor
+      tags: [visitors]
+      summary: Update visitor record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/VisitorUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Visitor" }
+
+  # ─── COMPLAINTS ──────────────────────────────────────────────────────────────
+  /complaints:
+    get:
+      operationId: listComplaints
+      tags: [complaints]
+      summary: List all complaints
+      parameters:
+        - in: query
+          name: studentId
+          schema: { type: integer }
+        - in: query
+          name: status
+          schema: { type: string, enum: [open, in_progress, resolved, closed] }
+        - in: query
+          name: category
+          schema: { type: string, enum: [maintenance, cleanliness, food, noise, security, other] }
+      responses:
+        "200":
+          description: Complaints
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Complaint" }
+    post:
+      operationId: createComplaint
+      tags: [complaints]
+      summary: File a complaint
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComplaintInput" }
+      responses:
+        "201":
+          description: Filed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+
+  /complaints/{id}:
+    get:
+      operationId: getComplaint
+      tags: [complaints]
+      summary: Get complaint by ID
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Complaint
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+    patch:
+      operationId: updateComplaint
+      tags: [complaints]
+      summary: Update complaint status
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComplaintUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Complaint" }
+
+  # ─── MESS ────────────────────────────────────────────────────────────────────
+  /mess:
+    get:
+      operationId: listMessRecords
+      tags: [mess]
+      summary: List mess records
+      parameters:
+        - in: query
+          name: studentId
+          schema: { type: integer }
+        - in: query
+          name: month
+          schema: { type: string }
+      responses:
+        "200":
+          description: Mess records
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MessRecord" }
+    post:
+      operationId: createMessRecord
+      tags: [mess]
+      summary: Create a mess record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessRecord" }
+
+  /mess/{id}:
+    patch:
+      operationId: updateMessRecord
+      tags: [mess]
+      summary: Update a mess record
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MessUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessRecord" }
+
+  # ─── DASHBOARD ───────────────────────────────────────────────────────────────
+  /dashboard/stats:
+    get:
+      operationId: getDashboardStats
+      tags: [dashboard]
+      summary: Get hostel-wide stats summary
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DashboardStats" }
+
+  /dashboard/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [dashboard]
+      summary: Get recent system activity
+      responses:
+        "200":
+          description: Activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ActivityItem" }
+
+  /dashboard/fee-summary:
+    get:
+      operationId: getFeeSummary
+      tags: [dashboard]
+      summary: Fee collection summary by month
+      responses:
+        "200":
+          description: Fee summary
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FeeSummaryItem" }
+
+  /dashboard/room-occupancy:
+    get:
+      operationId: getRoomOccupancy
+      tags: [dashboard]
+      summary: Room occupancy breakdown
+      responses:
+        "200":
+          description: Occupancy data
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoomOccupancy" }
+
+  /dashboard/complaint-stats:
+    get:
+      operationId: getComplaintStats
+      tags: [dashboard]
+      summary: Complaint breakdown by category and status
+      responses:
+        "200":
+          description: Complaint stats
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ComplaintStat" }
+
 components:
   schemas:
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
+        status: { type: string }
+      required: [status]
 
+    # ── Student ──────────────────────────────────────────────────────────────
+    Student:
+      type: object
+      required: [id, name, rollNumber, email, phone, course, year, status, joinDate, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        rollNumber: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        course: { type: string }
+        year: { type: integer }
+        status: { type: string, enum: [active, inactive, graduated] }
+        roomId: { type: ["integer", "null"] }
+        roomNumber: { type: ["string", "null"] }
+        guardianName: { type: ["string", "null"] }
+        guardianPhone: { type: ["string", "null"] }
+        address: { type: ["string", "null"] }
+        joinDate: { type: string, format: date }
+        createdAt: { type: string, format: date-time }
+
+    StudentInput:
+      type: object
+      required: [name, rollNumber, email, phone, course, year, joinDate]
+      properties:
+        name: { type: string }
+        rollNumber: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        course: { type: string }
+        year: { type: integer }
+        guardianName: { type: string }
+        guardianPhone: { type: string }
+        address: { type: string }
+        joinDate: { type: string, format: date }
+
+    StudentUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        course: { type: string }
+        year: { type: integer }
+        status: { type: string, enum: [active, inactive, graduated] }
+        guardianName: { type: string }
+        guardianPhone: { type: string }
+        address: { type: string }
+
+    # ── Room ─────────────────────────────────────────────────────────────────
+    Room:
+      type: object
+      required: [id, number, floor, type, capacity, occupancy, status, createdAt]
+      properties:
+        id: { type: integer }
+        number: { type: string }
+        floor: { type: integer }
+        type: { type: string, enum: [single, double, triple, dormitory] }
+        capacity: { type: integer }
+        occupancy: { type: integer }
+        status: { type: string, enum: [available, occupied, maintenance] }
+        monthlyRent: { type: number }
+        amenities: { type: ["string", "null"] }
+        occupants:
+          type: array
+          items: { $ref: "#/components/schemas/StudentSummary" }
+        createdAt: { type: string, format: date-time }
+
+    RoomInput:
+      type: object
+      required: [number, floor, type, capacity, monthlyRent]
+      properties:
+        number: { type: string }
+        floor: { type: integer }
+        type: { type: string, enum: [single, double, triple, dormitory] }
+        capacity: { type: integer }
+        monthlyRent: { type: number }
+        amenities: { type: string }
+
+    RoomUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [available, occupied, maintenance] }
+        monthlyRent: { type: number }
+        amenities: { type: string }
+
+    AllocationInput:
+      type: object
+      required: [studentId]
+      properties:
+        studentId: { type: integer }
+
+    TransferInput:
+      type: object
+      required: [studentId, newRoomId]
+      properties:
+        studentId: { type: integer }
+        newRoomId: { type: integer }
+
+    StudentSummary:
+      type: object
+      required: [id, name, rollNumber]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        rollNumber: { type: string }
+
+    # ── Fee ──────────────────────────────────────────────────────────────────
+    Fee:
+      type: object
+      required: [id, studentId, studentName, amount, dueDate, status, month, createdAt]
+      properties:
+        id: { type: integer }
+        studentId: { type: integer }
+        studentName: { type: string }
+        rollNumber: { type: string }
+        amount: { type: number }
+        paidAmount: { type: number }
+        fine: { type: number }
+        dueDate: { type: string, format: date }
+        paidDate: { type: ["string", "null"], format: date }
+        status: { type: string, enum: [pending, paid, overdue] }
+        month: { type: string }
+        description: { type: ["string", "null"] }
+        receiptNumber: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    FeeInput:
+      type: object
+      required: [studentId, amount, dueDate, month]
+      properties:
+        studentId: { type: integer }
+        amount: { type: number }
+        fine: { type: number }
+        dueDate: { type: string, format: date }
+        month: { type: string }
+        description: { type: string }
+
+    PaymentInput:
+      type: object
+      required: [paidAmount, paidDate]
+      properties:
+        paidAmount: { type: number }
+        paidDate: { type: string, format: date }
+
+    # ── Attendance ────────────────────────────────────────────────────────────
+    Attendance:
+      type: object
+      required: [id, studentId, studentName, date, status, createdAt]
+      properties:
+        id: { type: integer }
+        studentId: { type: integer }
+        studentName: { type: string }
+        rollNumber: { type: string }
+        date: { type: string, format: date }
+        status: { type: string, enum: [present, absent, on_leave] }
+        inTime: { type: ["string", "null"] }
+        outTime: { type: ["string", "null"] }
+        remarks: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    AttendanceInput:
+      type: object
+      required: [studentId, date, status]
+      properties:
+        studentId: { type: integer }
+        date: { type: string, format: date }
+        status: { type: string, enum: [present, absent, on_leave] }
+        inTime: { type: string }
+        outTime: { type: string }
+        remarks: { type: string }
+
+    AttendanceUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [present, absent, on_leave] }
+        inTime: { type: string }
+        outTime: { type: string }
+        remarks: { type: string }
+
+    Leave:
+      type: object
+      required: [id, studentId, studentName, fromDate, toDate, reason, status, createdAt]
+      properties:
+        id: { type: integer }
+        studentId: { type: integer }
+        studentName: { type: string }
+        rollNumber: { type: string }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        reason: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        remarks: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    LeaveInput:
+      type: object
+      required: [studentId, fromDate, toDate, reason]
+      properties:
+        studentId: { type: integer }
+        fromDate: { type: string, format: date }
+        toDate: { type: string, format: date }
+        reason: { type: string }
+
+    LeaveApproval:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [approved, rejected] }
+        remarks: { type: string }
+
+    # ── Visitor ───────────────────────────────────────────────────────────────
+    Visitor:
+      type: object
+      required: [id, name, phone, relationship, studentId, studentName, purpose, visitDate, status, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: string }
+        relationship: { type: string }
+        studentId: { type: integer }
+        studentName: { type: string }
+        purpose: { type: string }
+        visitDate: { type: string, format: date }
+        checkInTime: { type: ["string", "null"] }
+        checkOutTime: { type: ["string", "null"] }
+        status: { type: string, enum: [pending, approved, checked_in, checked_out, rejected] }
+        idType: { type: ["string", "null"] }
+        idNumber: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    VisitorInput:
+      type: object
+      required: [name, phone, relationship, studentId, purpose, visitDate]
+      properties:
+        name: { type: string }
+        phone: { type: string }
+        relationship: { type: string }
+        studentId: { type: integer }
+        purpose: { type: string }
+        visitDate: { type: string, format: date }
+        idType: { type: string }
+        idNumber: { type: string }
+
+    VisitorUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [pending, approved, checked_in, checked_out, rejected] }
+        checkInTime: { type: string }
+        checkOutTime: { type: string }
+
+    # ── Complaint ─────────────────────────────────────────────────────────────
+    Complaint:
+      type: object
+      required: [id, studentId, studentName, title, description, category, status, createdAt]
+      properties:
+        id: { type: integer }
+        studentId: { type: integer }
+        studentName: { type: string }
+        rollNumber: { type: string }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [maintenance, cleanliness, food, noise, security, other] }
+        status: { type: string, enum: [open, in_progress, resolved, closed] }
+        resolution: { type: ["string", "null"] }
+        resolvedAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    ComplaintInput:
+      type: object
+      required: [studentId, title, description, category]
+      properties:
+        studentId: { type: integer }
+        title: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [maintenance, cleanliness, food, noise, security, other] }
+
+    ComplaintUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [open, in_progress, resolved, closed] }
+        resolution: { type: string }
+
+    # ── Mess ──────────────────────────────────────────────────────────────────
+    MessRecord:
+      type: object
+      required: [id, studentId, studentName, month, monthlyCharge, mealsConsumed, status, createdAt]
+      properties:
+        id: { type: integer }
+        studentId: { type: integer }
+        studentName: { type: string }
+        rollNumber: { type: string }
+        month: { type: string }
+        monthlyCharge: { type: number }
+        mealsConsumed: { type: integer }
+        specialRequests: { type: ["string", "null"] }
+        status: { type: string, enum: [active, inactive] }
+        createdAt: { type: string, format: date-time }
+
+    MessInput:
+      type: object
+      required: [studentId, month, monthlyCharge]
+      properties:
+        studentId: { type: integer }
+        month: { type: string }
+        monthlyCharge: { type: number }
+        mealsConsumed: { type: integer }
+        specialRequests: { type: string }
+        status: { type: string, enum: [active, inactive] }
+
+    MessUpdate:
+      type: object
+      properties:
+        mealsConsumed: { type: integer }
+        specialRequests: { type: string }
+        status: { type: string, enum: [active, inactive] }
+
+    # ── Dashboard ─────────────────────────────────────────────────────────────
+    DashboardStats:
+      type: object
+      required: [totalStudents, activeStudents, totalRooms, availableRooms, occupiedRooms, totalFeesCollected, pendingFees, openComplaints, todayVisitors, todayPresent]
+      properties:
+        totalStudents: { type: integer }
+        activeStudents: { type: integer }
+        totalRooms: { type: integer }
+        availableRooms: { type: integer }
+        occupiedRooms: { type: integer }
+        totalFeesCollected: { type: number }
+        pendingFees: { type: number }
+        openComplaints: { type: integer }
+        todayVisitors: { type: integer }
+        todayPresent: { type: integer }
+
+    ActivityItem:
+      type: object
+      required: [id, type, message, timestamp]
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [student, room, fee, attendance, visitor, complaint, mess] }
+        message: { type: string }
+        timestamp: { type: string, format: date-time }
+
+    FeeSummaryItem:
+      type: object
+      required: [month, collected, pending, total]
+      properties:
+        month: { type: string }
+        collected: { type: number }
+        pending: { type: number }
+        total: { type: number }
+
+    RoomOccupancy:
+      type: object
+      required: [total, available, occupied, maintenance, byType]
+      properties:
+        total: { type: integer }
+        available: { type: integer }
+        occupied: { type: integer }
+        maintenance: { type: integer }
+        byType:
+          type: array
+          items:
+            type: object
+            required: [type, total, occupied]
+            properties:
+              type: { type: string }
+              total: { type: integer }
+              occupied: { type: integer }
+
+    ComplaintStat:
+      type: object
+      required: [category, open, in_progress, resolved, total]
+      properties:
+        category: { type: string }
+        open: { type: integer }
+        in_progress: { type: integer }
+        resolved: { type: integer }
+        total: { type: integer }
